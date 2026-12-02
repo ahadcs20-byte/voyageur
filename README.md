@@ -225,16 +225,5 @@ Voyageur/
 | `knowledge/malaysia-travel.html` | Recovered rich-text knowledge source |
 | `knowledge/malaysia-travel.txt` | Readable text extraction of the knowledge source |
 
-## 8. Roadmap
-
-- [ ] Verify the recovered bot configuration in Botpress Studio
-- [ ] Confirm knowledge base indexing and retrieval quality
-- [ ] Run all manual test scenarios and record pass/fail results
-- [x] Add screenshots of the instructions, knowledge source and successful conversations
-- [ ] Add a screenshot of the Main Workflow in Studio
-- [ ] Verify knowledge base data and add source attribution
-- [ ] Expand the test set for out-of-scope and adversarial requests (a first prompt injection case is covered above)
-
----
 
 Voyageur is a personal project exploring conversational agent design, retrieval-grounded responses and structured conversation flows.
