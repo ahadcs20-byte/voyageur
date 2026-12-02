@@ -1,19 +1,26 @@
-# Voyageur — Malaysia Travel Assistant
+# Voyageur: Malaysia Travel Assistant
 
-**A conversational AI travel assistant for personalized Malaysia travel planning.**
+**A conversational AI agent that plans Malaysia trips by asking the right questions and answering from a curated knowledge base.**
 
-Voyageur is a Botpress-based conversational AI project designed to assist users in planning trips around Malaysia. Its agent instructions guide conversations through accommodation, attractions, and food recommendations using a supplied travel knowledge base.
+Voyageur is built in Botpress Studio. An autonomous AI node follows written agent instructions to collect a traveller's needs (destination, stay length, accommodation, budget, interests, food preferences) and retrieves answers from a supplied Malaysia travel knowledge base instead of relying only on the model's general knowledge.
 
+## Highlights
+
+| What it demonstrates | How |
+|---|---|
+| **Agent design with written instructions** | The agent follows a structured planning flow defined in `docs/agent-instructions.md` |
+| **Retrieval-grounded answers** | Recommendations come from a knowledge base search, and unsupported requests are acknowledged rather than invented |
+| **Flexible conversation handling** | Users can ask about food or attractions before finishing earlier steps, and the agent adapts |
+| **Production-style structure** | Separate Error, Timeout and Conversation End workflows, plus a shared public webchat |
+| **Honest verification process** | Manual test cases and known limitations are documented in the repo |
 
 ## 1. Problem
 
-Planning a trip involves researching accommodation, attractions, food, budgets, and location-specific preferences across multiple sources.
+Planning a trip means researching accommodation, attractions, food, budgets and location-specific preferences across many sources, and the results are rarely personalized.
 
-Voyageur aims to simplify this process through a conversational assistant that gathers travel preferences and uses a supplied knowledge base to provide relevant travel suggestions.
+Voyageur replaces that with one conversation. It gathers preferences step by step and returns suggestions tied to a curated knowledge source.
 
 ## 2. Architecture
-
-Voyageur is built using Botpress Studio and an autonomous AI node connected to a travel knowledge base.
 
 ```mermaid
 flowchart TD
@@ -26,69 +33,115 @@ flowchart TD
     D --> B
 ```
 
-- **Main Workflow:** Connects the conversation from the Start node to the Autonomous Node.
-- **Autonomous AI Node:** Uses agent instructions to guide travel-planning conversations.
-- **Knowledge Base Search:** Retrieves information from the supplied Malaysia travel knowledge source.
-- **Additional Workflows:** Separate Error, Timeout, and Conversation End workflows are included.
+| Component | Responsibility |
+|---|---|
+| Webchat | User-facing chat interface |
+| Main Workflow | Connects the conversation from the Start node to the Autonomous Node |
+| Autonomous AI Node | Reads the agent instructions and conversation, decides what to do next (ask, search, or answer) |
+| Knowledge Base Search | Retrieves relevant passages from the Malaysia travel knowledge source |
+| Error / Timeout / Conversation End workflows | Handle failures, inactivity and closing the conversation |
 
-The export contains no registered custom list or pattern entities. Entity and intent descriptions appear within the knowledge text rather than being implemented as separately registered entity extractors.
+The project uses no separately registered custom entities or intents. Entity and intent descriptions live inside the knowledge text and the agent instructions, so the language model does the interpretation rather than a rule-based extractor.
 
 ## 3. Tech Stack
 
 | Technology | Purpose |
 |---|---|
 | Botpress Studio | Conversational AI development platform |
-| Autonomous AI Node | Conversation reasoning and response generation |
-| Botpress Knowledge Base | Travel information retrieval |
-| Botpress Webchat | User-facing conversational interface |
+| Autonomous AI Node | LLM-driven reasoning, tool use and response generation |
+| Botpress Knowledge Base | Document indexing and retrieval |
+| Botpress Webchat | Shareable chat interface |
+| Markdown / HTML / TXT | Agent instructions and knowledge source files |
 
-## 4. Demo and Access
+## 4. How It Works
 
-### Shared Webchat
+### Step by step
 
-[Open Voyageur Webchat](https://cdn.botpress.cloud/webchat/v3.7/shareable.html?configUrl=https://files.bpcontent.cloud/2026/04/01/08/20260401083202-0EDPDYQT.json)
+1. **The user sends a message** in the webchat, for example "I'm going to Penang for 3 days."
+2. **The Main Workflow** passes the conversation into the Autonomous AI Node.
+3. **The node receives the agent instructions and the conversation so far.** The instructions define the goal (plan a trip), the order of questions, the tone and the rules.
+4. **The node decides its next action.** It either:
+   - asks a missing question (for example, "Have you already arranged accommodation?"), or
+   - searches the knowledge base, or
+   - writes a recommendation.
+5. **When it searches**, the knowledge base returns the passages most relevant to the question (for example, food places near the traveller's location).
+6. **The node writes its reply using those passages**, so recommendations come from the supplied knowledge and not from guesswork. If the knowledge base does not cover the request, the agent says so.
+7. **The reply appears in the webchat**, and the loop repeats until the user is done. If something fails, the Error or Timeout workflow handles it. When the conversation closes, the Conversation End workflow runs.
 
+### Planning flow defined in the agent instructions
 
-### Open or Restore the Project
+| Stage | What the agent does |
+|---|---|
+| 1. Trip basics | Asks for the destination and length of stay |
+| 2. Accommodation | Asks whether accommodation is already arranged |
+| 3. If accommodation is needed | Asks about budget and preferred amenities, then recommends options |
+| 4. Attractions | Recommends based on interests, accessibility needs and proximity to the accommodation |
+| 5. Food | Suggests places based on cuisine, budget and location |
+| Any time | Handles out-of-order questions, such as asking for food before the other steps are done |
+| Always | Replies in English with occasional French expressions, uses the knowledge base, and acknowledges unsupported requests |
 
-1. Prefer opening the existing Voyageur bot through Edit in Studio.
-2. Keep the original export privately as the untouched recovery backup.
-3. If testing an import, create a separate test bot.
-4. Use Studio's Import / Export menu to import the metadata-cleaned `.bpz` file into the test bot.
-5. Confirm the knowledge source appears and is indexed.
-6. Test the autonomous node's knowledge retrieval.
-7. Run the manual tests in Studio's emulator.
-8. Check the existing shared webchat.
+### Example interaction (illustrative, not a recorded transcript)
 
+```text
+User:     Hi, I'm visiting Penang for 3 days.
+Voyageur: Bienvenue! Three days in Penang is a great amount of time.
+          Have you already arranged where you'll stay?
+User:     Not yet. Mid-range budget, and I'd like a pool.
+Voyageur: [searches knowledge base: accommodation, Penang, mid-range, pool]
+          Here are options from my travel notes that fit... What are you
+          most interested in: heritage, nature, or food?
+User:     Actually, where should I eat first?
+Voyageur: [searches knowledge base: food, Penang]
+          Good question. Here are places near your area...
+```
 
-## 5. Designed Behavior
+The last turn shows the out-of-order handling: the user jumps ahead and the agent answers, then returns to the planning flow.
 
-Voyageur's agent instructions are designed to:
+## 5. Demo and Access
 
-- Gather the user's destination and stay duration.
-- Ask whether accommodation is already arranged.
-- If accommodation is needed, gather budget and amenity preferences.
-- Recommend attractions based on interests, accessibility needs, and proximity to accommodation.
-- Suggest food places based on cuisine, budget, and location.
-- Handle users who ask about attractions or food before completing other planning steps.
-- Respond in English with occasional translated French expressions.
-- Use knowledge-base information and acknowledge unsupported requests.
+### Try it now (no account needed)
 
+[**Open the Voyageur Webchat**](https://cdn.botpress.cloud/webchat/v3.7/shareable.html?configUrl=https://files.bpcontent.cloud/2026/04/01/08/20260401083202-0EDPDYQT.json)
 
-## 6. Challenges and Limitations
+Suggested things to type:
+- "I'm going to Kuala Lumpur for 4 days."
+- "Where can I eat good local food?" (tests out-of-order handling)
+- "Book me a flight to Tokyo." (tests how the agent handles an unsupported request)
 
-- **Recovery and compatibility:** The metadata-cleaned export has not been tested for import compatibility.
-- **Knowledge retrieval:** The knowledge source's indexing and retrieval behavior need to be confirmed in Studio.
-- **Live behavior:** The shared webchat and conversational flows require manual testing.
-- **Travel data reliability:** Prices, ratings, availability, and accessibility details have not been independently verified.
-- **Configuration limitations:** No registered custom list or pattern entities were found in the export.
-- **Data ownership:** Source ownership and attribution should be reviewed before publishing knowledge files.
+### Open the project in Botpress Studio
 
-The recovered knowledge source contains accommodation, attraction, food, and travel reference information.
+1. Create a free account at **botpress.com** and sign in.
+2. Open the existing Voyageur bot and choose **Edit in Studio**.
+3. In Studio, open the **Main Workflow** to see the Start node connected to the Autonomous Node.
+4. Open the Autonomous Node to read the agent instructions.
+5. Open the **Knowledge Base** section to see the Malaysia travel source.
+6. Use the Studio **emulator** (the chat panel) to test conversations.
 
-## 7. Repository Structure and Next Steps
+### Restore the project from the export file
 
-### Repository Files
+Use a **separate test bot** so the original is never at risk.
+
+1. Create a new, empty bot in Botpress.
+2. Open Studio's **Import / Export** menu.
+3. Import `botpress/voyageur-metadata-cleaned.bpz`.
+4. Confirm the knowledge source appears and finishes indexing.
+5. Test knowledge retrieval in the emulator.
+6. Run the cases in `docs/manual-tests.md`.
+
+## 6. Engineering Notes and Current Limitations
+
+| Area | Status |
+|---|---|
+| Import compatibility | The cleaned export has not yet been tested for import into a fresh bot |
+| Knowledge retrieval | Indexing and retrieval quality still need confirming in Studio |
+| Data accuracy | Prices, ratings, availability and accessibility details in the knowledge base are not independently verified |
+| Entity handling | No registered entities or intents. Interpretation relies on the model and the instructions |
+| Source attribution | Knowledge file ownership and attribution should be reviewed before publishing |
+| Config safety | The export still contains operational bot and file IDs, so review before sharing it publicly |
+
+These are documented deliberately. A conversational agent is only trustworthy once its behaviour has been tested, so verification is tracked in `docs/manual-tests.md` and `docs/recovery-review.md`.
+
+## 7. Repository Structure
 
 ```text
 Voyageur/
@@ -104,18 +157,24 @@ Voyageur/
 └── README.md
 ```
 
-- `botpress/voyageur-metadata-cleaned.bpz` — recovered export copy with session metadata, historical version references, table editor identities, and a stale generated bot summary removed. Operational bot/file IDs remain.
-- `docs/agent-instructions.md` — original main-node instructions in readable form.
-- `knowledge/malaysia-travel.html` — recovered rich-text knowledge source.
-- `knowledge/malaysia-travel.txt` — readable extraction of the knowledge source.
-- `docs/manual-tests.md` — manual checks to perform before claiming the project works.
-- `docs/recovery-review.md` — recovery findings and remaining issues.
+| File | Purpose |
+|---|---|
+| `botpress/voyageur-metadata-cleaned.bpz` | Recovered export with session metadata, historical version references, table editor identities and a stale generated summary removed |
+| `docs/agent-instructions.md` | The main node's instructions in readable form |
+| `docs/manual-tests.md` | Manual test scenarios and results |
+| `docs/recovery-review.md` | Recovery findings and remaining issues |
+| `knowledge/malaysia-travel.html` | Recovered rich-text knowledge source |
+| `knowledge/malaysia-travel.txt` | Readable text extraction of the knowledge source |
 
-### Next Steps
+## 8. Roadmap
 
-- Verify the recovered bot configuration in Botpress Studio.
-- Test knowledge-base indexing and retrieval.
-- Execute the manual test scenarios.
-- Capture screenshots of the workflow, knowledge source, and successful conversations.
-- Review source ownership and attribution.
-- Document verified results and limitations.
+- [ ] Verify the recovered bot configuration in Botpress Studio
+- [ ] Confirm knowledge base indexing and retrieval quality
+- [ ] Run all manual test scenarios and record pass/fail results
+- [ ] Add screenshots of the workflow, knowledge source and a successful conversation
+- [ ] Verify knowledge base data and add source attribution
+- [ ] Add a test set for out-of-scope and adversarial requests (for example, prompt injection attempts)
+
+---
+
+Voyageur is a personal project exploring conversational agent design, retrieval-grounded responses and structured conversation flows.
