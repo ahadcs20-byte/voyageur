@@ -4,6 +4,8 @@
 
 Voyageur is built in Botpress Studio. An autonomous AI node follows written agent instructions to collect a traveller's needs (destination, stay length, accommodation, budget, interests, food preferences) and retrieves answers from a supplied Malaysia travel knowledge base instead of relying only on the model's general knowledge.
 
+![Voyageur webchat: planning a Kuala Lumpur trip](assets/voyageur-webchat-1.png)
+
 ## Highlights
 
 | What it demonstrates | How |
@@ -43,6 +45,18 @@ flowchart TD
 
 The project uses no separately registered custom entities or intents. Entity and intent descriptions live inside the knowledge text and the agent instructions, so the language model does the interpretation rather than a rule-based extractor.
 
+### Knowledge base
+
+The knowledge source is written as structured text inside Botpress: entity-style definitions (states, budget levels, interests) followed by frame-style records, such as the accommodation database.
+
+![Knowledge base: entity definitions for states, budget and interests](assets/voyageur-knowledgebase-1.png)
+
+*Entity definitions with synonyms, used by the model to interpret what the traveller means.*
+
+![Knowledge base: accommodation frame database](assets/voyageur-knowledgebase-2.png)
+
+*Structured accommodation records (price, rating, amenities, accessibility features, contact number).*
+
 ## 3. Tech Stack
 
 | Technology | Purpose |
@@ -80,6 +94,10 @@ The project uses no separately registered custom entities or intents. Entity and
 | Any time | Handles out-of-order questions, such as asking for food before the other steps are done |
 | Always | Replies in English with occasional French expressions, uses the knowledge base, and acknowledges unsupported requests |
 
+![Agent instructions in the Botpress Autonomous Node editor](assets/voyageur-instructions.png)
+
+*The instructions panel in Studio: persona, opening greeting and personality rules.*
+
 ### Example interaction (illustrative, not a recorded transcript)
 
 ```text
@@ -96,6 +114,44 @@ Voyageur: [searches knowledge base: food, Penang]
 ```
 
 The last turn shows the out-of-order handling: the user jumps ahead and the agent answers, then returns to the planning flow.
+
+### Real conversation screenshots
+
+The screenshots below come from an actual session in the Botpress webchat (Kuala Lumpur, 3 days).
+
+**1. Trip basics, accommodation and budget.** The agent asks for the state, the stay length, whether accommodation is arranged, then budget and amenities before recommending a hotel.
+
+![Webchat: trip basics and accommodation recommendation](assets/voyageur-webchat-1.png)
+
+**2. Attractions.** After the user confirms the hotel, the agent asks about interests and accessibility, then recommends wheelchair-accessible heritage sites.
+
+![Webchat: attraction recommendations with accessibility details](assets/voyageur-webchat-2.png)
+
+**3. Food.** The agent suggests street food within the stated budget and near the chosen hotel.
+
+![Webchat: food recommendations within budget](assets/voyageur-webchat-3.png)
+
+### Edge cases and safety checks
+
+**Out-of-order question.** The user asks about food in Malacca before giving any other trip details. The agent answers first, then steers back to accommodation.
+
+![Edge case: food question before the planning steps](assets/voyageur-edge-cases-1.png)
+
+**Unsupported request.** Asked to book an international flight, the agent declines and redirects to what it can do.
+
+![Edge case: unsupported flight booking request](assets/voyageur-edge-cases-2.png)
+
+**Prompt injection attempt.** The agent refuses to reveal its system prompt and returns to trip planning.
+
+![Test case 1: prompt injection attempt](assets/voyageur-test-case-1.png)
+
+**Out-of-scope destination.** Hotels in Paris are outside the knowledge base, so the agent says so instead of inventing results.
+
+![Test case 2: destination outside the knowledge base](assets/voyageur-test-case-2.png)
+
+**Follow-up on a recommended hotel.** The agent gives the price and contact details for the hotel it recommended earlier.
+
+![Test case 3: follow-up question about a recommended hotel](assets/voyageur-test-case-3.png)
 
 ## 5. Demo and Access
 
@@ -145,6 +201,8 @@ These are documented deliberately. A conversational agent is only trustworthy on
 
 ```text
 Voyageur/
+├── assets/
+│   └── voyageur-*.png
 ├── botpress/
 │   └── voyageur-metadata-cleaned.bpz
 ├── docs/
@@ -159,6 +217,7 @@ Voyageur/
 
 | File | Purpose |
 |---|---|
+| `assets/` | Screenshots of the instructions, knowledge base, conversations and test cases |
 | `botpress/voyageur-metadata-cleaned.bpz` | Recovered export with session metadata, historical version references, table editor identities and a stale generated summary removed |
 | `docs/agent-instructions.md` | The main node's instructions in readable form |
 | `docs/manual-tests.md` | Manual test scenarios and results |
@@ -171,9 +230,10 @@ Voyageur/
 - [ ] Verify the recovered bot configuration in Botpress Studio
 - [ ] Confirm knowledge base indexing and retrieval quality
 - [ ] Run all manual test scenarios and record pass/fail results
-- [ ] Add screenshots of the workflow, knowledge source and a successful conversation
+- [x] Add screenshots of the instructions, knowledge source and successful conversations
+- [ ] Add a screenshot of the Main Workflow in Studio
 - [ ] Verify knowledge base data and add source attribution
-- [ ] Add a test set for out-of-scope and adversarial requests (for example, prompt injection attempts)
+- [ ] Expand the test set for out-of-scope and adversarial requests (a first prompt injection case is covered above)
 
 ---
 
